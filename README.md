@@ -8,11 +8,11 @@ files onto the selected layer.
 
 - **8 drag handles** on the canvas — 4 corners + 4 edge midpoints.
 - Resize by **expanding or shrinking** the canvas; the opposite edge/corner stays fixed while you drag.
-- **Live preview** — the canvas updates in real time as you drag, and the handles snap back to the new canvas edges when you release.
+- **Live preview** — a blue outline and the resize handles follow the pointer as you drag; the canvas contents are resized only when you release, and the handles snap to the new canvas edges.
 - A single drag is **one undo step**, so Undo restores the original canvas size.
 - Handles are drawn at a constant on-screen size regardless of zoom, with resize cursors on hover.
 - **Resize Selected Pixels** — freely scale the selected region with the same 8 handles, with the opposite edge or corner fixed.
-- **Place Image onto Layer** — place an image file onto the currently selected layer, replacing its content in a single undoable step.
+- **Place Image onto Layer** — place an image file onto the currently selected layer, expanding the canvas when needed so the full image fits. The replacement and any canvas expansion are a single undoable step.
 - **Plugin Settings** — enable only the tools you need and choose interpolation and pixel-fill behavior for selection resizing.
 
 ## Installation
@@ -56,7 +56,7 @@ mautil pack DragResizeCanvas/bin/Release/net8.0/DragResizeCanvas.dll
 
 1. Select the target layer in the **Layers** panel.
 2. Select the **Place Image** tool from the toolbox — a file picker opens automatically. (Clicking the canvas re-opens the picker if it was cancelled.)
-3. Choose an image file. It is placed onto the selected layer at its native size, aligned to the top-left corner, replacing any existing content. Use **Ctrl+Z** to undo.
+3. Choose an image file. It is placed onto the selected layer at its native size, aligned to the top-left corner, replacing any existing content. The canvas expands if needed to fit the image. Use **Ctrl+Z** to undo the placement and any canvas expansion.
 
 ### Resizing selected pixels
 

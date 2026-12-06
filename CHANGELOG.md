@@ -5,6 +5,24 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.2] - 2026-12-06
+
+### Added
+
+- Added a blue outline to make the canvas resize preview boundary clearer.
+- Image placement now expands the canvas when needed to fit the full image.
+
+### Changed
+
+- Canvas resizing is previewed while dragging and applied only when the mouse
+  button is released.
+- Image placement and any canvas expansion are grouped into a single undo step.
+
+### Fixed
+
+- Canvas resize handles now track the pointer using the current canvas
+  coordinates, avoiding mismatched movement speeds.
+
 ## [0.3.1] - 2026-09-04
 
 ### Fixed
@@ -54,6 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   handles (4 corners + 4 edge midpoints) on the canvas edges. The opposite
   edge/corner stays fixed, and a whole drag is one undo step.
 
+[0.3.2]: https://github.com/superbaseballman/drag-resize-canvas/releases/tag/v0.3.2
 [0.3.1]: https://github.com/superbaseballman/drag-resize-canvas/releases/tag/v0.3.1
 [0.3.0]: https://github.com/superbaseballman/drag-resize-canvas/releases/tag/v0.3.0
 [0.2.1]: https://github.com/superbaseballman/drag-resize-canvas/releases/tag/v0.2.1

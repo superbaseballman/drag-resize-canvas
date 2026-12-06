@@ -114,6 +114,9 @@ internal sealed class CanvasMoveHandle : IToolHandle
 /// </summary>
 public sealed class CanvasResizeHandle : IToolHandle
 {
+	private static readonly Gdk.RGBA preview_outline_color = new () { Red = 0.1f, Green = 0.45f, Blue = 1.0f, Alpha = 1 };
+	private const double PREVIEW_OUTLINE_WIDTH = 2.0;
+
 	private readonly IWorkspaceService workspace;
 
 	private PointD start_pt;
@@ -159,6 +162,9 @@ public sealed class CanvasResizeHandle : IToolHandle
 
 	public void Draw (Gtk.Snapshot snapshot)
 	{
+		if (IsDragging)
+			DrawPreviewOutline (snapshot);
+
 		foreach (CanvasMoveHandle handle in handles.Values)
 			handle.Draw (snapshot);
 	}
@@ -224,15 +230,27 @@ public sealed class CanvasResizeHandle : IToolHandle
 		if (!IsDragging || active_handle is null)
 			throw new InvalidOperationException ("Drag operation has not been started!");
 
+		double x = drag_start_canvas_pos.X + (rootPos.X - drag_start_root_pos.X) / drag_scale_x;
+		double y = drag_start_canvas_pos.Y + (rootPos.Y - drag_start_root_pos.Y) / drag_scale_y;
+
+		return UpdateDragFromCanvasPoint (new PointD (x, y), shiftPressed);
+	}
+
+	/// <summary>
+	/// Updates the rectangle using the current canvas-coordinate mouse position.
+	/// </summary>
+	public RectangleI UpdateDragFromCanvasPoint (PointD canvasPos, bool shiftPressed)
+	{
+		if (!IsDragging || active_handle is null)
+			throw new InvalidOperationException ("Drag operation has not been started!");
+
 		RectangleI dirty = ComputeInvalidateRect ();
 
 		start_pt = start_snapshot;
 		end_pt = end_snapshot;
-		double x = drag_start_canvas_pos.X + (rootPos.X - drag_start_root_pos.X) / drag_scale_x;
-		double y = drag_start_canvas_pos.Y + (rootPos.Y - drag_start_root_pos.Y) / drag_scale_y;
 
 		CanvasHandlePoint activeHandlePoint = handles.First (kv => kv.Value == active_handle).Key;
-		MoveActiveHandle (activeHandlePoint, x, y, shiftPressed);
+		MoveActiveHandle (activeHandlePoint, canvasPos.X, canvasPos.Y, shiftPressed);
 		UpdateHandlePositions ();
 
 		dirty = dirty.Union (ComputeInvalidateRect ());
@@ -363,5 +381,38 @@ public sealed class CanvasResizeHandle : IToolHandle
 	/// Bounding rectangle to use with InvalidateWindowRect() when triggering a redraw.
 	/// </summary>
 	private RectangleI ComputeInvalidateRect ()
-		=> CanvasMoveHandle.UnionInvalidateRects (handles.Values);
+	{
+		RectangleI dirty = CanvasMoveHandle.UnionInvalidateRects (handles.Values);
+		if (!IsDragging)
+			return dirty;
+
+		PointD topLeft = workspace.CanvasPointToView (start_pt);
+		PointD bottomRight = workspace.CanvasPointToView (end_pt);
+		RectangleI outlineRect = new RectangleD (
+			topLeft.X,
+			topLeft.Y,
+			bottomRight.X - topLeft.X,
+			bottomRight.Y - topLeft.Y)
+			.Inflated (PREVIEW_OUTLINE_WIDTH, PREVIEW_OUTLINE_WIDTH)
+			.ToInt ();
+
+		return dirty.Union (outlineRect);
+	}
+
+	private void DrawPreviewOutline (Gtk.Snapshot snapshot)
+	{
+		PointD topLeft = workspace.CanvasPointToView (start_pt);
+		PointD bottomRight = workspace.CanvasPointToView (end_pt);
+
+		Gsk.PathBuilder pathBuilder = Gsk.PathBuilder.New ();
+		pathBuilder.MoveTo ((float) topLeft.X, (float) topLeft.Y);
+		pathBuilder.LineTo ((float) bottomRight.X, (float) topLeft.Y);
+		pathBuilder.LineTo ((float) bottomRight.X, (float) bottomRight.Y);
+		pathBuilder.LineTo ((float) topLeft.X, (float) bottomRight.Y);
+		pathBuilder.LineTo ((float) topLeft.X, (float) topLeft.Y);
+
+		Gsk.Path path = pathBuilder.ToPath ();
+		Gsk.Stroke stroke = Gsk.Stroke.New (lineWidth: (float) PREVIEW_OUTLINE_WIDTH);
+		snapshot.AppendStroke (path, stroke, preview_outline_color);
+	}
 }

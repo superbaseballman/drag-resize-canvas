@@ -13,9 +13,9 @@ namespace DragResizeCanvas;
 /// <remarks>
 /// When the tool is selected from the toolbox (or the canvas is clicked),
 /// a file dialog is shown. After choosing an image, it is drawn at its
-/// native size, aligned to the top-left corner of the layer. The operation
-/// is recorded as a single history item so that undo restores the layer's
-/// original content.
+/// native size, aligned to the top-left corner of the layer. The canvas is
+/// expanded if needed so the image fits. The operation is recorded as a
+/// single history item.
 /// </remarks>
 public sealed class PlaceImageTool : BaseTool
 {
@@ -116,7 +116,7 @@ public sealed class PlaceImageTool : BaseTool
 
 	/// <summary>
 	/// Replaces the content of <paramref name="layer"/> with the image in
-	/// <paramref name="file"/>, drawn at native size in the top-left corner.
+	/// <paramref name="file"/>, expanding the canvas if needed to fit it.
 	/// </summary>
 	private void PlaceImageOnLayer (Document doc, UserLayer layer, Gio.File file)
 	{
@@ -127,6 +127,17 @@ public sealed class PlaceImageTool : BaseTool
 		}
 
 		using (image) {
+			CompoundHistoryItem history = new (
+				Pinta.Resources.Icons.LayerImport,
+				AddinManager.CurrentLocalizer.GetString ("Place Image on Layer"));
+
+			Size newSize = new (
+				Width: Math.Max (doc.ImageSize.Width, image.Width),
+				Height: Math.Max (doc.ImageSize.Height, image.Height));
+
+			if (newSize != doc.ImageSize)
+				doc.ResizeCanvas (newSize, Anchor.NW, history);
+
 			// Keep a copy of the original layer pixels for undo support.
 			ImageSurface oldSurface = layer.Surface.Clone ();
 
@@ -137,14 +148,13 @@ public sealed class PlaceImageTool : BaseTool
 				context.DrawPixbuf (image, PointD.Zero);
 			}
 
-			// Record a single undo step for the whole replacement.
-			SimpleHistoryItem hist = new (
+			// Group the optional canvas expansion and layer replacement into one undo step.
+			history.Push (new SimpleHistoryItem (
 				Pinta.Resources.Icons.LayerImport,
 				AddinManager.CurrentLocalizer.GetString ("Place Image on Layer"),
 				oldSurface,
-				doc.Layers.IndexOf (layer));
-
-			doc.History.PushNewItem (hist);
+				doc.Layers.IndexOf (layer)));
+			doc.History.PushNewItem (history);
 		}
 
 		doc.Workspace.Invalidate ();

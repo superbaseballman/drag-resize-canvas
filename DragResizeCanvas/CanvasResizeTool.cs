@@ -55,8 +55,7 @@ public sealed class CanvasResizeTool : BaseTool
 	{
 		base.OnDeactivated (document, newTool);
 
-		// Cancel any in-progress drag: push the merged history item if the
-		// canvas was resized, and snap the handles back to the canvas bounds.
+		// Cancel any in-progress preview and snap the handles back to the canvas bounds.
 		handle.Active = false;
 		handle.EndDrag ();
 
@@ -76,8 +75,7 @@ public sealed class CanvasResizeTool : BaseTool
 		if (handle.IsDragging)
 			return;
 
-		// Only start a drag if the mouse is on top of a handle. The canvas
-		// is resized live while dragging.
+		// Only start a drag if the mouse is on top of a handle.
 		handle.BeginDrag (e.PointDouble, e.RootPoint);
 	}
 
@@ -88,17 +86,17 @@ public sealed class CanvasResizeTool : BaseTool
 			return;
 		}
 
-		RectangleI handleDirtyRegion = handle.UpdateDrag (e.RootPoint, e.IsShiftPressed);
+		RectangleI handleDirtyRegion = handle.UpdateDragFromCanvasPoint (e.PointDouble, e.IsShiftPressed);
 		document.Workspace.InvalidateWindowRect (handleDirtyRegion);
-
-		// Resize the canvas live so the dragged edge follows the mouse.
-		ResizeCanvas (document);
 	}
 
 	protected override void OnMouseUp (Document document, ToolMouseEventArgs e)
 	{
 		if (handle.IsDragging) {
-			// Final resize to the exact mouse position.
+			RectangleI handleDirtyRegion = handle.UpdateDragFromCanvasPoint (e.PointDouble, e.IsShiftPressed);
+			document.Workspace.InvalidateWindowRect (handleDirtyRegion);
+
+			// Apply the resize only after the final mouse position is known.
 			ResizeCanvas (document);
 			handle.EndDrag ();
 
@@ -117,9 +115,8 @@ public sealed class CanvasResizeTool : BaseTool
 	}
 
 	/// <summary>
-	/// Resizes the canvas so that the dragged edge/corner follows the current
-	/// handle rectangle. All resizes during one drag are merged into a single
-	/// history item (created lazily on the first actual size change).
+	/// Resizes the canvas to the previewed handle rectangle. The operation is
+	/// applied once on release and recorded as a single history item.
 	/// </summary>
 	private void ResizeCanvas (Document document)
 	{
@@ -143,7 +140,7 @@ public sealed class CanvasResizeTool : BaseTool
 
 		handle.Rectangle = new RectangleD (0, 0, newSize.Width, newSize.Height);
 
-		// Refresh the whole canvas so the resized content is shown live.
+		// Refresh the canvas after applying the resize.
 		document.Workspace.Invalidate ();
 	}
 
